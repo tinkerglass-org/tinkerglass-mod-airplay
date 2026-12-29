@@ -249,14 +249,14 @@ EXPORT void DuStatusMenuUavSwitchDataSource_OnSetToSetUavType(void *self, int in
     if (!g_ok || !ew_ready()) { n_set(self, index); return; }
     if (g_row >= 0 && index == g_row) {
         NOTE(TG_INFO, "AirPlay pressed");
-        ask(g_on ? "toggle stop" : "toggle start");
+        ask(g_on ? "stop" : "start");
         /* posted, not called: the pressed row is still on the stack */
         s_post((slot_t){ self, s_dismiss }, self);
         return;
     }
     if (g_on) {
         NOTE(TG_INFO, "an aircraft was chosen: stopping AirPlay");
-        ask("toggle stop");
+        ask("stop");
         g_on = 0;
         /* the UI's own aircraft again: the stock setter sees nothing to do, so the menus are closed here */
         if (*(int32_t *)((char *)self + UAV_INDEX) == index) {
