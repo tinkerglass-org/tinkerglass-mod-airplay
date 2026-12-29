@@ -8,7 +8,7 @@
     "device_id_file": "device_id",
     "key_file": "ed25519.key",
     "mac_file": "/data/misc/wifi/softmac.bin",
-    "name_default": "AirPlay",
+    "name_default": "tinkerglass",
     "name_max": 48,
     "display_width": 1920,
     "display_height": 1080,

@@ -8,7 +8,7 @@
 #define TG_AIRPLAY_DEVICE_ID_FILE "device_id"
 #define TG_AIRPLAY_KEY_FILE "ed25519.key"
 #define TG_AIRPLAY_MAC_FILE "/data/misc/wifi/softmac.bin"
-#define TG_AIRPLAY_NAME_DEFAULT "AirPlay"
+#define TG_AIRPLAY_NAME_DEFAULT "tinkerglass"
 #define TG_AIRPLAY_NAME_MAX 48
 #define TG_AIRPLAY_DISPLAY_WIDTH 1920
 #define TG_AIRPLAY_DISPLAY_HEIGHT 1080
