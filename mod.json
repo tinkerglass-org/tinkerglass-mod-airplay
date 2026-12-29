@@ -82,6 +82,7 @@
     }
   },
   "assets": [
+    "assets/tile.rgba",
     "LICENSE",
     "NOTICE",
     "THIRD-PARTY-NOTICES",

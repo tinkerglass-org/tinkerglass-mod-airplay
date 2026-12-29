@@ -99,6 +99,77 @@ static void (*s_post)(slot_t slot, void *sender);
 static void *s_dismiss;
 static const void *s_value_class;
 
+/* ---- the tile's picture: assets/tile.rgba (NC01: size, straight RGBA) as an EW bitmap, as analog does it ---- */
+
+#define TILE_W 200      /* of DuStatusMenuUavSwitchIndexedImageMenuItem's image */
+#define TILE_H 120
+static unsigned char g_icon[TILE_W * TILE_H * 4];       /* premultiplied BGRA, as the UI keeps pictures */
+static int g_icon_state;                                /* 0 not read yet, 1 ready, -1 none */
+static void *(*s_create_bmp)(int, uint64_t, uint64_t, int);
+static void *(*s_lock_bmp)(void *, int, uint64_t, uint64_t, int, int);
+static void (*s_unlock_bmp)(void *);
+static const void *s_res_bmp;
+static void (*s_set_bitmap)(void *value, void *bitmap);
+
+static uint64_t xy(int x, int y) { return (uint32_t)x | (uint64_t)(uint32_t)y << 32; }
+
+static void icon_load(void)
+{
+    static unsigned char line[TILE_W * 4];
+    unsigned char h[12];
+    char p[256];
+    g_icon_state = -1;
+    if (H->path(TG_PATH_KIND_FILES, NULL, p, (int)sizeof p - 24) < 0) return;
+    strcat(p, "/assets/tile.rgba");
+    int fd = open(p, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return;
+    if (read(fd, h, 12) == 12 && !memcmp(h, "NC01", 4)) {
+        const int w = h[4] | h[5] << 8, n = h[8] | h[9] << 8, x0 = (TILE_W - w) / 2, y0 = (TILE_H - n) / 2;
+        int ok = w > 0 && n > 0 && w <= TILE_W && n <= TILE_H;
+        for (int y = 0; ok && y < n; y++) {
+            if (read(fd, line, (size_t)w * 4) != w * 4) { ok = 0; break; }
+            for (int x = 0; x < w; x++) {
+                unsigned char *d = g_icon + ((y0 + y) * TILE_W + x0 + x) * 4;
+                const unsigned a = line[4 * x + 3];
+                for (int c = 0; c < 3; c++) d[c] = (unsigned char)((line[4 * x + 2 - c] * a + 127) / 255);
+                d[3] = (unsigned char)a;
+            }
+        }
+        if (ok) g_icon_state = 1;
+    }
+    close(fd);
+}
+
+/* A new bitmap object for each tile (EW collects what no live object refers to), or NULL: the tile keeps an empty picture. */
+static void *icon_bitmap(void)
+{
+    if (!g_icon_state) icon_load();
+    if (g_icon_state < 0) return NULL;
+    if (!s_create_bmp || !s_lock_bmp || !s_unlock_bmp || !s_res_bmp || !s_set_bitmap) {
+        *(void **)&s_create_bmp = tg_sym("EwCreateBitmap");
+        *(void **)&s_lock_bmp = tg_sym("EwLockBitmap");
+        *(void **)&s_unlock_bmp = tg_sym("EwUnlockBitmap");
+        s_res_bmp = tg_sym("__vmt_ResourcesBitmap");
+        *(void **)&s_set_bitmap = tg_sym("MxBindableMenuItemIndexedImageValue_OnSetBitmap");
+        if (!s_create_bmp || !s_lock_bmp || !s_unlock_bmp || !s_res_bmp || !s_set_bitmap) return NULL;
+    }
+    unsigned char *raw = s_create_bmp(0, xy(TILE_W, TILE_H), 0, 1);
+    unsigned char *lk = raw ? s_lock_bmp(raw, 0, 0, xy(TILE_W, TILE_H), 0, 1) : NULL;
+    if (!lk) return NULL;
+    unsigned char *px = *(unsigned char **)lk;
+    const int dx = *(int *)(lk + 8), dy = *(int *)(lk + 12), ok = px && dx == 4 && dy >= TILE_W * 4;
+    for (int y = 0; ok && y < TILE_H; y++) memcpy(px + (long)y * dy, g_icon + y * TILE_W * 4, TILE_W * 4);
+    s_unlock_bmp(lk);
+    unsigned char *o = ok ? s_new_obj(s_res_bmp, 0) : NULL;
+    if (!o) return NULL;
+    *(void **)(o + 40) = raw;           /* a ResourcesBitmap around it, as core.menu does for its icons */
+    memcpy(o + 48, raw + 12, 4);
+    memcpy(o + 52, raw + 20, 4);
+    memcpy(o + 56, raw + 4, 8);
+    o[65] = 1;
+    return o;
+}
+
 static int ew_ready(void)
 {
     if (s_new_str && s_share_str && s_new_obj && s_copy_tile && s_post && s_dismiss && s_value_class) return 1;
@@ -133,6 +204,8 @@ static void *make_tile(void *ds)
     if (!stock || !ew_ready()) return NULL;
     void *title = s_new_str(TG_AIRPLAY_ROW_TITLE);
     void *value = s_new_obj(s_value_class, 0);
+    void *icon = value ? icon_bitmap() : NULL;
+    if (icon) s_set_bitmap(value, icon);
     char *tile = title && value ? s_copy_tile(stock) : NULL;
     if (!tile) return NULL;
     title = s_share_str(title);

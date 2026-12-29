@@ -3,9 +3,10 @@
  * A mod may link only libc, libdl, libm and liblog, so none of it is linked: ossl.c defines each function
  * as a stub that calls the one of the same name in the firmware's own libcrypto.so (Android's BoringSSL),
  * loaded with dlopen on first use. `airplay probe` says whether that library is there and has every
- * function. Only what BoringSSL and OpenSSL 1.1 share is declared; the numbers of the key types are
- * BoringSSL's (NID_X25519 and NID_ED25519), and where the two differ in a parameter's width (size_t in
- * BoringSSL, int in OpenSSL 1.1: BN_bin2bn, HMAC, RAND_bytes) the declaration is BoringSSL's. */
+ * function. The firmware's is Android 9's, an old BoringSSL: its Ed25519 and X25519 are the plain
+ * functions of curve25519.h (the EVP raw-key functions are not in it), and where it differs from OpenSSL 1.1 in
+ * a parameter's width (size_t in BoringSSL, int in OpenSSL: BN_bin2bn, HMAC, RAND_bytes) the declaration is
+ * BoringSSL's. */
 #ifndef AP_OSSL_H
 #define AP_OSSL_H
 #include <stddef.h>
@@ -18,12 +19,8 @@ typedef struct env_md_st EVP_MD;
 typedef struct env_md_ctx_st EVP_MD_CTX;
 typedef struct evp_cipher_st EVP_CIPHER;
 typedef struct evp_cipher_ctx_st EVP_CIPHER_CTX;
-typedef struct evp_pkey_st EVP_PKEY;
-typedef struct evp_pkey_ctx_st EVP_PKEY_CTX;
 typedef struct engine_st ENGINE;
 
-#define EVP_PKEY_X25519 948
-#define EVP_PKEY_ED25519 949
 #define EVP_CTRL_GCM_SET_IVLEN 0x9
 #define EVP_CTRL_GCM_GET_TAG 0x10
 #define EVP_CTRL_GCM_SET_TAG 0x11
@@ -79,23 +76,11 @@ typedef struct engine_st ENGINE;
     F(int, EVP_DecryptInit_ex, (EVP_CIPHER_CTX *c, const EVP_CIPHER *t, ENGINE *e, const unsigned char *key, const unsigned char *iv), (c, t, e, key, iv)) \
     F(int, EVP_DecryptUpdate, (EVP_CIPHER_CTX *c, unsigned char *out, int *outl, const unsigned char *in, int inl), (c, out, outl, in, inl)) \
     F(int, EVP_DecryptFinal_ex, (EVP_CIPHER_CTX *c, unsigned char *out, int *outl), (c, out, outl)) \
-    F(EVP_PKEY_CTX *, EVP_PKEY_CTX_new_id, (int id, ENGINE *e), (id, e)) \
-    F(EVP_PKEY_CTX *, EVP_PKEY_CTX_new, (EVP_PKEY *pkey, ENGINE *e), (pkey, e)) \
-    V(EVP_PKEY_CTX_free, (EVP_PKEY_CTX *c), (c)) \
-    F(int, EVP_PKEY_keygen_init, (EVP_PKEY_CTX *c), (c)) \
-    F(int, EVP_PKEY_keygen, (EVP_PKEY_CTX *c, EVP_PKEY **ppkey), (c, ppkey)) \
-    F(EVP_PKEY *, EVP_PKEY_new_raw_public_key, (int type, ENGINE *e, const unsigned char *key, size_t len), (type, e, key, len)) \
-    F(EVP_PKEY *, EVP_PKEY_new_raw_private_key, (int type, ENGINE *e, const unsigned char *key, size_t len), (type, e, key, len)) \
-    F(int, EVP_PKEY_get_raw_public_key, (const EVP_PKEY *pkey, unsigned char *pub, size_t *len), (pkey, pub, len)) \
-    V(EVP_PKEY_free, (EVP_PKEY *k), (k)) \
-    F(int, EVP_PKEY_up_ref, (EVP_PKEY *k), (k)) \
-    F(int, EVP_PKEY_derive_init, (EVP_PKEY_CTX *c), (c)) \
-    F(int, EVP_PKEY_derive_set_peer, (EVP_PKEY_CTX *c, EVP_PKEY *peer), (c, peer)) \
-    F(int, EVP_PKEY_derive, (EVP_PKEY_CTX *c, unsigned char *key, size_t *keylen), (c, key, keylen)) \
-    F(int, EVP_DigestSignInit, (EVP_MD_CTX *c, EVP_PKEY_CTX **pctx, const EVP_MD *t, ENGINE *e, EVP_PKEY *pkey), (c, pctx, t, e, pkey)) \
-    F(int, EVP_DigestSign, (EVP_MD_CTX *c, unsigned char *sig, size_t *siglen, const unsigned char *tbs, size_t tbslen), (c, sig, siglen, tbs, tbslen)) \
-    F(int, EVP_DigestVerifyInit, (EVP_MD_CTX *c, EVP_PKEY_CTX **pctx, const EVP_MD *t, ENGINE *e, EVP_PKEY *pkey), (c, pctx, t, e, pkey)) \
-    F(int, EVP_DigestVerify, (EVP_MD_CTX *c, const unsigned char *sig, size_t siglen, const unsigned char *tbs, size_t tbslen), (c, sig, siglen, tbs, tbslen)) \
+    V(X25519_keypair, (unsigned char pub[32], unsigned char priv[32]), (pub, priv)) \
+    F(int, X25519, (unsigned char shared[32], const unsigned char priv[32], const unsigned char peer[32]), (shared, priv, peer)) \
+    V(ED25519_keypair_from_seed, (unsigned char pub[32], unsigned char priv[64], const unsigned char seed[32]), (pub, priv, seed)) \
+    F(int, ED25519_sign, (unsigned char sig[64], const unsigned char *msg, size_t len, const unsigned char priv[64]), (sig, msg, len, priv)) \
+    F(int, ED25519_verify, (const unsigned char *msg, size_t len, const unsigned char sig[64], const unsigned char pub[32]), (msg, len, sig, pub)) \
     F(unsigned char *, HMAC, (const EVP_MD *md, const void *key, size_t key_len, const unsigned char *d, size_t n, unsigned char *out, unsigned int *out_len), (md, key, key_len, d, n, out, out_len)) \
     F(unsigned char *, SHA1, (const unsigned char *d, size_t n, unsigned char *md), (d, n, md)) \
     F(unsigned char *, SHA224, (const unsigned char *d, size_t n, unsigned char *md), (d, n, md)) \

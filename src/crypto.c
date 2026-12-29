@@ -127,45 +127,32 @@ int airplay_b64_decode(const char *in, unsigned char *out, size_t cap) {
 
 /* ---- X25519 --------------------------------------------------------------------------------------------- */
 
-struct x25519_key_s { EVP_PKEY *pkey; };
+struct x25519_key_s { uint8_t pub[X25519_KEY_SIZE], priv[X25519_KEY_SIZE]; int has_priv; };
 
-static x25519_key_t *x25519_wrap(EVP_PKEY *pkey) {
-    if (!pkey) return NULL;
+x25519_key_t *x25519_key_generate(void) {
     x25519_key_t *k = calloc(1, sizeof *k);
-    if (!k) { EVP_PKEY_free(pkey); return NULL; }
-    k->pkey = pkey;
+    if (!k) return NULL;
+    X25519_keypair(k->pub, k->priv);
+    k->has_priv = 1;
     return k;
 }
 
-x25519_key_t *x25519_key_generate(void) {
-    EVP_PKEY *pkey = NULL;
-    EVP_PKEY_CTX *c = EVP_PKEY_CTX_new_id(EVP_PKEY_X25519, NULL);
-    if (c && EVP_PKEY_keygen_init(c) == 1 && EVP_PKEY_keygen(c, &pkey) != 1) pkey = NULL;
-    if (c) EVP_PKEY_CTX_free(c);
-    return x25519_wrap(pkey);
-}
-
 x25519_key_t *x25519_key_from_raw(const unsigned char data[X25519_KEY_SIZE]) {
-    return x25519_wrap(EVP_PKEY_new_raw_public_key(EVP_PKEY_X25519, NULL, data, X25519_KEY_SIZE));
+    x25519_key_t *k = calloc(1, sizeof *k);
+    if (k) memcpy(k->pub, data, X25519_KEY_SIZE);
+    return k;
 }
 
-void x25519_key_get_raw(unsigned char data[X25519_KEY_SIZE], const x25519_key_t *key) {
-    size_t n = X25519_KEY_SIZE;
-    if (EVP_PKEY_get_raw_public_key(key->pkey, data, &n) != 1) memset(data, 0, X25519_KEY_SIZE);
-}
+void x25519_key_get_raw(unsigned char data[X25519_KEY_SIZE], const x25519_key_t *key) { memcpy(data, key->pub, X25519_KEY_SIZE); }
 
 void x25519_key_destroy(x25519_key_t *key) {
     if (!key) return;
-    EVP_PKEY_free(key->pkey);
+    OPENSSL_cleanse(key, sizeof *key);
     free(key);
 }
 
 void x25519_derive_secret(unsigned char secret[X25519_KEY_SIZE], const x25519_key_t *ours, const x25519_key_t *theirs) {
-    size_t n = X25519_KEY_SIZE;
-    EVP_PKEY_CTX *c = EVP_PKEY_CTX_new(ours->pkey, NULL);
-    int ok = c && EVP_PKEY_derive_init(c) == 1 && EVP_PKEY_derive_set_peer(c, theirs->pkey) == 1 && EVP_PKEY_derive(c, secret, &n) == 1;
-    if (c) EVP_PKEY_CTX_free(c);
-    if (!ok) memset(secret, 0, X25519_KEY_SIZE);
+    if (!ours->has_priv || !X25519(secret, ours->priv, theirs->pub)) memset(secret, 0, X25519_KEY_SIZE);
 }
 
 /* ---- AES-GCM -------------------------------------------------------------------------------------------- */
@@ -208,13 +195,13 @@ int gcm_decrypt(unsigned char *ciphertext, int ciphertext_len, unsigned char *pl
 
 /* ---- Ed25519 -------------------------------------------------------------------------------------------- */
 
-struct ed25519_key_s { EVP_PKEY *pkey; };
+struct ed25519_key_s { uint8_t pub[ED25519_KEY_SIZE], priv[64]; int has_priv; };
 
-static ed25519_key_t *ed_wrap(EVP_PKEY *pkey) {
-    if (!pkey) return NULL;
+static ed25519_key_t *ed_from_seed(const unsigned char seed[ED25519_KEY_SIZE]) {
     ed25519_key_t *k = calloc(1, sizeof *k);
-    if (!k) { EVP_PKEY_free(pkey); return NULL; }
-    k->pkey = pkey;
+    if (!k) return NULL;
+    ED25519_keypair_from_seed(k->pub, k->priv, seed);
+    k->has_priv = 1;
     return k;
 }
 
@@ -242,45 +229,37 @@ ed25519_key_t *ed25519_key_generate(const char *device_id, const char *keyfile, 
     } else {
         return NULL;
     }
-    ed25519_key_t *k = ed_wrap(EVP_PKEY_new_raw_private_key(EVP_PKEY_ED25519, NULL, seed, sizeof seed));
+    ed25519_key_t *k = ed_from_seed(seed);
     OPENSSL_cleanse(seed, sizeof seed);
     return k;
 }
 
 ed25519_key_t *ed25519_key_from_raw(const unsigned char data[ED25519_KEY_SIZE]) {
-    return ed_wrap(EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, NULL, data, ED25519_KEY_SIZE));
+    ed25519_key_t *k = calloc(1, sizeof *k);
+    if (k) memcpy(k->pub, data, ED25519_KEY_SIZE);
+    return k;
 }
 
-void ed25519_key_get_raw(unsigned char data[ED25519_KEY_SIZE], const ed25519_key_t *key) {
-    size_t n = ED25519_KEY_SIZE;
-    if (EVP_PKEY_get_raw_public_key(key->pkey, data, &n) != 1) memset(data, 0, ED25519_KEY_SIZE);
-}
+void ed25519_key_get_raw(unsigned char data[ED25519_KEY_SIZE], const ed25519_key_t *key) { memcpy(data, key->pub, ED25519_KEY_SIZE); }
 
 ed25519_key_t *ed25519_key_copy(const ed25519_key_t *key) {
-    if (!key || EVP_PKEY_up_ref(key->pkey) != 1) return NULL;
-    return ed_wrap(key->pkey);
+    ed25519_key_t *k = key ? malloc(sizeof *k) : NULL;
+    if (k) memcpy(k, key, sizeof *k);
+    return k;
 }
 
 void ed25519_key_destroy(ed25519_key_t *key) {
     if (!key) return;
-    EVP_PKEY_free(key->pkey);
+    OPENSSL_cleanse(key, sizeof *key);
     free(key);
 }
 
 void ed25519_sign(unsigned char *signature, size_t signature_len, const unsigned char *data, size_t data_len, const ed25519_key_t *key) {
-    EVP_MD_CTX *c = EVP_MD_CTX_new();
-    size_t n = signature_len;
-    if (!c || EVP_DigestSignInit(c, NULL, NULL, NULL, key->pkey) != 1 || EVP_DigestSign(c, signature, &n, data, data_len) != 1)
-        memset(signature, 0, signature_len);
-    if (c) EVP_MD_CTX_free(c);
+    if (signature_len != 64 || !key->has_priv || !ED25519_sign(signature, data, data_len, key->priv)) memset(signature, 0, signature_len);
 }
 
 int ed25519_verify(const unsigned char *signature, size_t signature_len, const unsigned char *data, size_t data_len, const ed25519_key_t *key) {
-    EVP_MD_CTX *c = EVP_MD_CTX_new();
-    int ok = c && EVP_DigestVerifyInit(c, NULL, NULL, NULL, key->pkey) == 1 &&
-             EVP_DigestVerify(c, signature, signature_len, data, data_len) == 1;
-    if (c) EVP_MD_CTX_free(c);
-    return ok ? 1 : 0;
+    return signature_len == 64 && ED25519_verify(data, data_len, signature, key->pub) == 1;
 }
 
 /* ---- SHA-512, MD5 ----------------------------------------------------------------------------------------- */
