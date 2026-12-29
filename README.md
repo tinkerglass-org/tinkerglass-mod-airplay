@@ -4,7 +4,7 @@ An AirPlay receiver for the DJI Goggles 3 (firmware 01.00.1600) with [tinkerglas
 An iPhone, iPad or Mac mirrors its screen to the goggles; the goggles' hardware decoder (H.264, and H.265 when the sender uses it)
 shows it on the video plane. Video only: there is no sound.
 
-**Status: beta.** Mirroring from an Apple device to the Goggles 3 works (checked by the author on firmware 01.00.1600). What has not been
+**Status: beta.** Mirroring from an Apple device to the Goggles 3 works, with both H.264 and H.265 on the hardware decoder (checked by the author on firmware 01.00.1600). What has not been
 tried is under [Limits](#limits).
 
 | Select Aircraft | Instructions while the receiver waits |
@@ -54,8 +54,8 @@ GStreamer renderers, which are left out. RPiPlay is unmaintained and has no H.26
 ## Limits
 
 - **No sound.** Audio packets are accepted and dropped. Bluetooth headphones would go through the headphones mod.
-- **H.265 and stream sizes.** H.265 is on by default and was not tried separately. Streams up to 1920 on each side are passed to the decoder;
-  how the display output scales a size other than the panel's (an iPhone held upright sends a tall picture) has not been tried.
+- **Stream sizes.** Streams up to 1920 on each side are passed to the decoder; how the display output scales a size other than the panel's
+  (an iPhone held upright sends a tall picture) has not been tried.
 - **The row.** Its interplay with the `analog` and `aircraft_list` mods is untried. On any firmware other than 01.00.1600 it is not added.
 - **mDNS.** No probing: two receivers of one name on a network are not noticed. The name needs the Network mod's responder, which this mod
   starts (and stops again on exit if it started it).
