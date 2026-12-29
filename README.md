@@ -28,6 +28,8 @@ Status: the mod's page and Home show *Ready* or *Mirroring*; the log is `run/air
 
 ## Security
 
+What the mod changes on the goggles and what has been tried on hardware: [docs/safety.md](docs/safety.md).
+
 The receiver has no PIN or password and listens on every network interface while it runs: anyone on the same network can send their screen to
 the goggles, and a new client takes the screen from the one that has it. Use it on a network you trust, or on the goggles' own hotspot with
 a changed password. The pairing key (`ed25519.key`, 32 bytes) is in the mod's data folder in plain text, readable by any process on the goggles.
