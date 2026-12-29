@@ -49,6 +49,7 @@
           "src/announce.c",
           "src/crypto.c",
           "src/ossl/ossl.c",
+          "src/guide.c",
           "src/keys.c",
           "src/lease.c",
           "src/vid/*.c",
@@ -77,6 +78,9 @@
         "libs": [
           "dl",
           "m"
+        ],
+        "use": [
+          "ui"
         ]
       }
     }

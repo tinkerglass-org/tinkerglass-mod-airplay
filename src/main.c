@@ -28,6 +28,7 @@
 #include <unistd.h>
 
 #include "ap.h"
+#include "guide.h"
 #include "keys.h"
 #include "lease.h"
 #include "logger.h"
@@ -274,6 +275,7 @@ static int start_receiver(unsigned short *port) {
     g_dnssd = dnssd_init(name, (int)strlen(name), (const char *)id, 6, 0, &err);
     if (!g_dnssd) { ap_log("cannot describe the service (error %d)", err); return -1; }
     set_features(g_dnssd, hevc);
+    guide_name(name);
 
     raop_callbacks_t cb;
     memset(&cb, 0, sizeof cb);
@@ -356,7 +358,11 @@ static int run(void) {
         char client[sizeof g_client];
         snprintf(client, sizeof client, "%s", g_client);
         int mirroring = g_mirroring;
+        /* the instructions stay until a session has started (the lease is taken at its first stream), and come back
+         * when it ends; they go for good when the receiver is stopped (another aircraft chosen) */
+        int idle = !g_leased;
         pthread_mutex_unlock(&g_mu);
+        guide_update(idle && !end);
         if (end) {
             ap_log(g_back ? "Back: ending the session" : "ending the session");
             pthread_mutex_lock(&g_mu);
@@ -376,6 +382,7 @@ static int run(void) {
         }
     }
     ap_log("stopping");
+    guide_stop();
     pthread_mutex_lock(&g_mu);
     session_end_locked();
     pthread_mutex_unlock(&g_mu);
