@@ -17,7 +17,7 @@
     }
   ],
   "license": "AGPL-3.0-or-later",
-  "maturity": "alpha",
+  "maturity": "beta",
   "default": false,
   "requires": {
     "core.display": "^1.0.0",
