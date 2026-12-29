@@ -10,6 +10,10 @@
   "version": "0.1.0",
   "summary": "Mirror an iPhone, iPad or Mac to the goggles with AirPlay.",
   "description": "An AirPlay receiver on the goggles. It adds an AirPlay row to the Select Aircraft list; choosing it starts the receiver, and an iPhone, iPad or Mac on the same network finds it under the name tinkerglass (setting Name) in Screen Mirroring. The mirrored screen is decoded by the goggles' hardware decoder (H.264, and H.265 when the sender uses it) and shown on the video plane; Back ends the session. Video only: there is no sound. Needs the Network mod's link; it turns on the Network mod's mDNS responder for the name to be found.",
+  "images": [
+    "docs/screenshots/select-aircraft.png",
+    "docs/screenshots/instructions.png"
+  ],
   "authors": [
     {
       "name": "Steffen Vogel",

@@ -7,6 +7,10 @@ shows it on the video plane. Video only: there is no sound.
 **Status: beta.** Mirroring from an Apple device to the Goggles 3 works (checked by the author on firmware 01.00.1600). What has not been
 tried is under [Limits](#limits).
 
+| Select Aircraft | Instructions while the receiver waits |
+|---|---|
+| ![AirPlay in DJI's Select Aircraft list](docs/screenshots/select-aircraft.png) | ![The instruction card](docs/screenshots/instructions.png) |
+
 ## Use
 
 1. Bring up the goggles' network with the Network mod (hotspot, or join the network of your Apple device). The receiver turns the
