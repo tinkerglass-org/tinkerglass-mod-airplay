@@ -21,7 +21,7 @@
 #define TG_AIRPLAY_STOP_WAIT_MS 3000
 #define TG_AIRPLAY_UP_WAIT_MS 4000
 #define TG_AIRPLAY_POLL_MS 500
-#define TG_AIRPLAY_ANNOUNCE_DIR "network/mdns.d"
+#define TG_AIRPLAY_MDNS_WAIT_MS 5000
 #define TG_AIRPLAY_ANNOUNCE_RAOP "airplay.raop"
 #define TG_AIRPLAY_ANNOUNCE_AIRPLAY "airplay.airplay"
 #define TG_AIRPLAY_ROW_TITLE "AirPlay"

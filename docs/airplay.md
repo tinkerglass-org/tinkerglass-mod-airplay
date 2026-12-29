@@ -9,7 +9,7 @@ host tests. What has not been tried is listed under [Open items](#open-items).
 
 ## Use
 
-1. Bring up the goggles' network with the Network mod (hotspot, or join the network of your Apple device) and turn its **mDNS** switch on.
+1. Bring up the goggles' network with the Network mod (hotspot, or join the network of your Apple device). The receiver turns the mDNS switch on itself.
 2. On the goggles open the Select Aircraft list (Status → Switch). **AirPlay** is the last row; choose it. The row stays marked while
    the receiver runs. Choosing an aircraft stops it. More → tinkerglass → Mods → AirPlay has the same switch.
 3. On the Apple device: Control Center → Screen Mirroring → **AirPlay** (setting `name`).
@@ -36,9 +36,9 @@ GStreamer renderers, which are left out. RPiPlay is unmaintained and has no H.26
 
 ## Open items
 
-- **mDNS.** The receiver does not run a responder. It writes each service as a file in `run/network/mdns.d/` (format in
-  [src/announce.h](../src/announce.h)); the Network mod's responder does not read them yet, so until it does the AirPlay name is **not
-  announced** and the Apple device cannot find the receiver. (Planned: the responder takes those files; the receiver then needs nothing else.)
+- **mDNS.** The name is announced through the Network mod's mDNS responder (core.network, `tg_mdns.h`, SDK 1.10.0): the receiver registers
+  `_airplay._tcp` and `_raop._tcp` and turns the responder on if it is off (and off again on exit if it did). The Network mod's link must be
+  up for the Apple device to reach the goggles. Not tried on the goggles.
 - **libcrypto.** Not checked on the goggles: `airplay probe` (run it on the goggles) says whether a `libcrypto.so` with every function the
   receiver needs loads. If not, the receiver stops at start and says so in its log.
 - **Sound.** None: audio packets are accepted and dropped. Bluetooth headphones would go through the headphones mod.

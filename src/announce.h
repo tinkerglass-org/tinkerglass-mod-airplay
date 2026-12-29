@@ -1,15 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-/* Registering the receiver's services (_airplay._tcp, _raop._tcp) for the network mod's mDNS responder.
- * Each service is one file below the run root (contract airplay.announce_dir), written whole and starting with
- * this process's pid= and start= lines, so a service whose writer is gone does not count:
- *
- *   type=_airplay._tcp
- *   instance=<name>
- *   port=<n>
- *   txt=<key>=<value>        one line for each TXT entry
- *
- * The responder does not read these files yet (the network mod announces its own service only): until it
- * does, nothing is announced and a client has to be given the address by other means. */
+/* Registering the receiver's services (_airplay._tcp, _raop._tcp) with the network mod's mDNS responder, which
+ * announces them (tg_mdns.h, core.network 1.1.0 or later). */
 #ifndef AP_ANNOUNCE_H
 #define AP_ANNOUNCE_H
 #include <stddef.h>

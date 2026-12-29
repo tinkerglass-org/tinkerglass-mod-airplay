@@ -34,6 +34,7 @@
 #include "ossl/ossl.h"
 #include "raop.h"
 #include "tg_airplay_contract.h"
+#include "tg_mdns.h"
 #include "tg_status.h"
 
 #define PROGRAM "airplay"
@@ -145,6 +146,7 @@ static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static int g_conns, g_mirroring, g_leased, g_dead;
 static char g_client[48] = "";
 static uint64_t g_units;
+static int g_mdns;                   /* what tg_mdns_ensure returned */
 
 static void on_signal(int sig) { (void)sig; g_stop = 1; }
 
@@ -318,6 +320,8 @@ static int start_receiver(unsigned short *port) {
         ap_log("cannot register the service");
         return -1;
     }
+    g_mdns = tg_mdns_ensure(TG_AIRPLAY_MDNS_WAIT_MS);
+    if (g_mdns < 0) ap_log("the mDNS responder does not run: the name is not announced");
     ap_log("receiver \"%s\" (%s) on port %u, H.265 %s", name, mac, *port, hevc ? "on" : "off");
     return 0;
 }
@@ -376,6 +380,7 @@ static int run(void) {
     session_end_locked();
     pthread_mutex_unlock(&g_mu);
     dnssd_unregister(g_dnssd);
+    tg_mdns_release(g_mdns);
     raop_stop_httpd(g_raop);
     raop_destroy(g_raop);
     dnssd_destroy(g_dnssd);
