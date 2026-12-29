@@ -1,7 +1,33 @@
-This mod (template.c, mod.json) contains no third-party code, fonts or assets.
+This mod is built against the tinkerglass mod SDK headers (tg.h, tg_status.h and others),
+which are part of tinkerglass (AGPL-3.0-or-later; see NOTICE and LICENSE).
 
-It is built against the tinkerglass mod SDK headers (tg.h, tg_status.h), which are
-part of tinkerglass (AGPL-3.0-or-later; see NOTICE and LICENSE).
+It contains the following third-party code. No file of DJI or Apple is in this repository.
 
-If you add third-party code, fonts or assets to a mod made from this template,
-list each one here with its version, source and full license text.
+-------------------------------------------------------------------------------
+src/uxplay/ (without crypto.c and dnssd.c, which are not copies): the AirPlay server of UxPlay
+  https://github.com/FDH2/UxPlay, directory lib/, commit 026f9ba0a59d41002958e32f594c50d4be12c687
+  UxPlay as a whole: GNU General Public License v3 (licenses/UxPlay-GPL-3.0.txt).
+  Its lib/ comes from RPiPlay (https://github.com/FD-/RPiPlay) and ShairPlay
+  (https://github.com/juhovh/shairplay), Copyright (C) 2011-2012 Juho Vaha-Herttua and others,
+  licensed under the GNU Lesser General Public License v2.1 or later (the notice is in each file);
+  later changes by fduncanh and other UxPlay authors under the same terms.
+  The files are used under the GPL v3, which section 13 of the AGPL v3 lets this mod combine with.
+  Not altered, except the include paths of the build.
+  src/uxplay/playfair/: PlayFair (https://github.com/EstebanKubata/playfair), GNU GPL, as in UxPlay
+    (licenses/UxPlay-GPL-3.0.txt, playfair/LICENSE.md).
+  src/uxplay/fairplay_v2/: Copyright (C) 2026 Omar Roth, GNU Lesser General Public License v2.1 or later
+    (the notice is in each file).
+  src/uxplay/llhttp/: llhttp, Copyright Fedor Indutny, 2018, MIT license (llhttp/LICENSE-MIT).
+
+-------------------------------------------------------------------------------
+src/vid/hwdec.c, src/vid/dispout.c: the hardware decoder and display output of PC Display
+  https://github.com/tinkerglass-org/tinkerglass-mod-pcdisplay, bridge/, commit
+  45ab8da22f465234fcb79af62d4e3f007b49fbf8 (as copied into the Jellyfin mod), AGPL-3.0-or-later.
+  src/vid/vout_hw.c, src/vid/bridge.h, src/vout.h, src/keys.c, src/lease.c: from the Jellyfin mod
+  (https://github.com/tinkerglass-org/tinkerglass-mod-jellyfin), AGPL-3.0-or-later; keys.c adds keys_stop.
+
+-------------------------------------------------------------------------------
+Written for this mod, not copied: src/plist (the part of libplist's API the AirPlay code uses), src/ossl
+(the part of OpenSSL's API it uses, calling the firmware's libcrypto.so), src/crypto.c (UxPlay's crypto.h
+on that), src/dnssd.c (UxPlay's dnssd.h on announce.c). The firmware's libcrypto.so is loaded at run time
+and is not part of this mod.

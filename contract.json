@@ -1,0 +1,33 @@
+{
+  "$comment": "The AirPlay mod's own values (src/*.c, src/aircraft.c); docs/mods.md \"A mod's own contract\".",
+  "airplay": {
+    "$comment": "status_file and log_file are in the run dir (mod.json home and menu.state name the status file); device_id_file and key_file in the data dir. key_file holds the receiver's pairing key (a 32 byte Ed25519 seed) in plain text, mode 0600. mac_file is DJI's copy of the Wi-Fi MAC, which gives the receiver the same device ID on every start; without it a random ID is kept in device_id_file. name_default and name_max: the name the receiver announces (setting name) and its largest size in bytes. display_*: the screen size, refresh rate and frame rate the receiver tells the AirPlay client (the client scales to it). ports: 0 lets the system choose, announced through the registration. unit_max is the decoder's largest access unit (src/vout.h); decode_max, the largest width or height of a stream it takes (a larger one is refused: the decoder was only tried up to the panel's size). pipe_bytes: the pipe from the receiver to the decoder process; the decoder cannot be closed on this firmware, so a new stream size or codec ends the decoder process and starts another. stop_wait_ms bounds toggle and down; up_wait_ms bounds toggle's wait for the new receiver's status file. poll_ms: how often the aircraft row (src/aircraft.c) looks at the status file. announce_dir: below the run root, where each registered service is a file for the network mod's mDNS responder (not read by it yet).",
+    "status_file": "status",
+    "log_file": "airplay.log",
+    "log_max_bytes": 65536,
+    "device_id_file": "device_id",
+    "key_file": "ed25519.key",
+    "mac_file": "/data/misc/wifi/softmac.bin",
+    "name_default": "AirPlay",
+    "name_max": 48,
+    "display_width": 1920,
+    "display_height": 1080,
+    "display_refresh": 60,
+    "display_fps": 60,
+    "unit_max": 1048576,
+    "decode_max": 1920,
+    "pipe_bytes": 4194304,
+    "decoder_frames": 6,
+    "stop_wait_ms": 3000,
+    "up_wait_ms": 4000,
+    "poll_ms": 500,
+    "announce_dir": "network/mdns.d",
+    "announce_raop": "airplay.raop",
+    "announce_airplay": "airplay.airplay",
+    "row_title": "AirPlay"
+  },
+  "stock_menu": {
+    "$comment": "The build of DJI's UI (libew_gls.so) whose class layout aircraft.c was written for (ro.build.version.incremental): the offsets of DJI's objects there are the ones analog's RE-aircraft-switch.md names. On any other build the row is not added.",
+    "build": { "zv902": "38460" }
+  }
+}

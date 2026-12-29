@@ -4,56 +4,127 @@
   "platforms": {
     "zv902": "1.0.1600"
   },
-  "sdk": "^1.0.0",
-  "id": "template",
-  "name": "Template",
-  "version": "1.0.2",
-  "summary": "Starting point for new mods: a setting, a libc hook, a menu entry and a row on Home.",
-  "description": "A minimal standalone tinkerglass mod showing how to read settings, interpose a libc call inside dji_glasses, register a More-menu callback, and publish live status to the goggles' Home screen and mod page.",
+  "sdk": "^1.7.0",
+  "id": "airplay",
+  "name": "AirPlay",
+  "version": "0.1.0",
+  "summary": "Mirror an iPhone, iPad or Mac to the goggles with AirPlay.",
+  "description": "An AirPlay receiver on the goggles. It adds an AirPlay row to the Select Aircraft list; choosing it starts the receiver, and an iPhone, iPad or Mac on the same network finds it under the name AirPlay (setting Name) in Screen Mirroring. The mirrored screen is decoded by the goggles' hardware decoder (H.264, and H.265 when the sender uses it) and shown on the video plane; Back ends the session. Video only: there is no sound. Needs the Network mod's link, and its mDNS switch for the name to be found.",
   "authors": [
     {
-      "name": "tinkerglass",
-      "github": "https://github.com/tinkerglass-org"
+      "name": "Steffen Vogel",
+      "github": "https://github.com/stv0g"
     }
   ],
   "license": "AGPL-3.0-or-later",
   "maturity": "alpha",
   "default": false,
   "requires": {
-    "core.menu": "^1.0.0"
+    "core.display": "^1.0.0",
+    "core.menu": "^1.0.0",
+    "core.network": "^1.0.0"
   },
   "capabilities": [
-    "interposes open() in dji_glasses to log UI bitmap opens when enabled",
-    "adds a Template entry to the More menu and a live status row on Home"
+    "adds an AirPlay row to the stock Select Aircraft menu (wraps the menu's data source in DJI's UI; adds nothing to its memory)",
+    "listens for AirPlay clients on a TCP port the system chooses (and UDP ports for their streams) on every network interface while the receiver runs",
+    "writes a pairing key to its data folder, in plain text",
+    "shows the video of a client on the goggles' video plane with the hardware decoder, hides the UI while it does, and takes the buttons",
+    "starts one decoder process for each stream size and codec"
   ],
   "build": {
     "preload": {
       "src": [
-        "template.c"
+        "src/aircraft.c"
       ],
       "cflags": [
         "-U_FORTIFY_SOURCE"
       ]
+    },
+    "bins": {
+      "airplay": {
+        "src": [
+          "src/main.c",
+          "src/decode.c",
+          "src/dnssd.c",
+          "src/announce.c",
+          "src/crypto.c",
+          "src/ossl/ossl.c",
+          "src/keys.c",
+          "src/lease.c",
+          "src/vid/*.c",
+          "src/plist/*.c",
+          "src/uxplay/*.c",
+          "src/uxplay/playfair/*.c",
+          "src/uxplay/fairplay_v2/*.c",
+          "src/uxplay/llhttp/*.c"
+        ],
+        "include": [
+          "src",
+          "src/ossl",
+          "src/uxplay",
+          "src/uxplay/playfair",
+          "src/uxplay/fairplay_v2",
+          "src/uxplay/llhttp"
+        ],
+        "cflags": [
+          "-DPLIST_210",
+          "-DPLIST_230",
+          "-D_GNU_SOURCE",
+          "-Wno-unused-function",
+          "-Wno-sign-compare",
+          "-Wno-missing-field-initializers"
+        ],
+        "libs": [
+          "dl",
+          "m"
+        ]
+      }
     }
   },
+  "assets": [
+    "LICENSE",
+    "NOTICE",
+    "THIRD-PARTY-NOTICES",
+    "licenses/*"
+  ],
   "config": {
-    "watch_opens": {
+    "name": {
+      "type": "string",
+      "label": "Name",
+      "default": "AirPlay",
+      "help": "The name that shows in Screen Mirroring on the iPhone, iPad or Mac. Applies the next time the receiver starts."
+    },
+    "hevc": {
       "type": "bool",
-      "label": "Log opens of UI pictures",
-      "default": false,
-      "help": "Write a debug log line whenever the stock UI opens an extern_bitmap file."
+      "label": "H.265 (HEVC)",
+      "default": true,
+      "help": "Tell clients that H.265 video is accepted, which lets a Mac send a sharper picture. Applies the next time the receiver starts."
     }
   },
+  "menu": [
+    {
+      "label": "AirPlay",
+      "subtitle": "Receive a mirrored screen from an Apple device",
+      "run": "airplay",
+      "args": [
+        "toggle"
+      ],
+      "priority": 280,
+      "kind": "toggle",
+      "state": "airplay/status"
+    }
+  ],
   "home": {
-    "glyph": "settings",
-    "idle": "Not loaded",
-    "hint": "Start it from the web app"
+    "order": 40,
+    "glyph": "cast",
+    "idle": "Off",
+    "hint": "choose AirPlay in Select Aircraft"
   },
   "page": {
     "status": true
   },
   "links": {
-    "source": "https://github.com/tinkerglass-org/tinkerglass-mod-template",
-    "issues": "https://github.com/tinkerglass-org/tinkerglass-mod-template/issues"
+    "source": "https://github.com/tinkerglass-org/tinkerglass-mod-airplay",
+    "issues": "https://github.com/tinkerglass-org/tinkerglass-mod-airplay/issues"
   }
 }
