@@ -12,7 +12,7 @@ nothing to `/system` or `/vendor`, and its files are only in tinkerglass's own f
 | The video plane and the UI | While a client mirrors, the receiver holds core.display's GUI lease (the UI is hidden) and shows the picture on the VIDEO0 plane with the VC8000D decoder, as PC Display and the Jellyfin mod do (`src/vid` is their code). | The lease goes with the process: if the receiver dies or is stopped, the UI is back. **Back** ends the session. |
 | The decoder | One decoder process for each stream size and codec: DJI's decoder cannot be closed and opened again on this firmware, so a new size ends the process and starts another. The decoder process ends when its input ends. | A stuck decoder process is killed after a second; a stream the decoder refuses ends the session. |
 | The instruction card | core.display's overlay card (`display/overlay`, `display/overlay.lock`). It takes no button and goes under a menu, a popup or a hidden UI. | The lock goes with the process. Another mod holding the overlay (analog's HUD) keeps it: no card, a line in the log. |
-| The network | Opens a TCP port and UDP ports chosen by the system on every interface while the receiver runs; turns the Network mod's mDNS responder on (a launch request for core.menu) and registers two services as files in `run/network/mdns.d`; stops the responder again on exit only if it started it and nothing else is registered. | A service file of a dead process is ignored and removed by the responder. |
+| The network | Opens a TCP port and UDP ports chosen by the system on every interface while the receiver runs; holds the Network mod's mDNS responder on and registers two services as files in `run/network/mdns.d`. The responder stops when no holders or user switch keep it on. | A service file or hold of a dead process is ignored and removed by the responder. |
 | Files | `ed25519.key` (the pairing key: a 32 byte seed, mode 0600, never replaced once it exists) and `device_id` in `/data/tinkerglass/data/airplay`; the status file and the log in `run/airplay` (the log stops at 64 KiB). | `ed25519.key` is plain text to any process on the goggles. Deleting it makes Apple devices ask to pair again. |
 
 The firmware's `libcrypto.so` (Android 9's BoringSSL) is loaded with `dlopen` and only called; nothing is written to it.
@@ -37,6 +37,7 @@ Goggles 3, firmware 01.00.1600, one unit, checked by the author:
 | The instruction card while the receiver waits | **validated** |
 | Mirroring from an Apple device, H.264 and H.265, on the hardware decoder | **validated** |
 | Announcing `_airplay._tcp` and `_raop._tcp` through the Network mod's responder; pairing and the FairPlay handshake | **validated** (an iPhone found the receiver and mirrored) |
+| Process-scoped mDNS hold and release | **not yet validated** on hardware |
 | The firmware's `libcrypto.so` has every function the receiver needs (`airplay probe`) | **validated** |
 | Back ends a session and the card comes back; repeated sessions; a client that leaves without ending its session | **not yet validated** |
 | Streams of a size other than the panel's (an iPhone held upright) | **not yet validated** |

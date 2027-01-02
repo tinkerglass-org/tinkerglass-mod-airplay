@@ -60,7 +60,7 @@ GStreamer renderers, which are left out. RPiPlay is unmaintained and has no H.26
   (an iPhone held upright sends a tall picture) has not been tried.
 - **The row.** Its interplay with the `analog` and `aircraft_list` mods is untried. On any firmware other than 01.00.1600 it is not added.
 - **mDNS.** No probing: two receivers of one name on a network are not noticed. The name needs the Network mod's responder, which this mod
-  starts (and stops again on exit if it started it).
+  holds while it runs; the responder stops when no holders or user switch keep it on.
 - **Needs** SDK 1.11.0 and core.network 1.0.0 (`tg_mdns.h`).
 
 ## Developing
