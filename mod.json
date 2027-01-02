@@ -4,7 +4,7 @@
   "platforms": {
     "zv902": "1.0.1600"
   },
-  "sdk": "^1.10.0",
+  "sdk": "^1.11.0",
   "id": "airplay",
   "name": "AirPlay",
   "version": "0.1.0",
